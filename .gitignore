@@ -1,0 +1,10 @@
+# Секреты и сгенерированные конфиги: только на сервере, никогда в Git
+server/hysteria2/config.yaml
+server/hysteria2/*.crt
+server/hysteria2/*.key
+*.key
+/*.crt
+.env
+clients/generated/
+panel-backup/
+*.db

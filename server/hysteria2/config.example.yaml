@@ -1,0 +1,52 @@
+# Пример конфига Hysteria2 (официальный сервер, v2).
+# Скопировать на сервер в /etc/hysteria/config.yaml, заменить все REPLACE_*,
+# chmod 600 config.yaml и ключи. В Git настоящий конфиг НЕ попадает.
+#
+# Генерация секретов на сервере:
+#   openssl rand -base64 32        # для password и для salamander.password (разные!)
+
+listen: :443
+
+# --- Вариант без домена (наш старт): самоподписанный сертификат на IP сервера.
+# Сгенерировать на сервере и положить рядом с конфигом:
+#   SERVER_IP=<твой IP>
+#   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+#     -days 3650 -subj "/CN=${SERVER_IP}" \
+#     -addext "subjectAltName=IP:${SERVER_IP}" \
+#     -keyout /etc/hysteria/server.key -out /etc/hysteria/server.crt
+# Клиенту тогда нужен pinSHA256 этого сертификата:
+#   openssl x509 -in /etc/hysteria/server.crt -noout -fingerprint -sha256
+tls:
+  cert: /etc/hysteria/server.crt
+  key: /etc/hysteria/server.key
+
+# --- Вариант с доменом (если домен куплен и смотрит на сервер):
+# закомментировать блок tls выше, раскомментировать acme ниже
+# и перезапустить prepare.sh с OPEN_HTTP_FOR_ACME=1.
+# acme:
+#   domains:
+#     - vpn.example.com
+#   email: you@example.com
+
+auth:
+  type: password
+  password: REPLACE_WITH_RANDOM_PASSWORD
+
+# Salamander: каждый QUIC-пакет превращается в «случайные байты» —
+# ломает распознавание QUIC/Hysteria DPI. Обратная сторона: с включённым
+# Salamander сервер перестаёт быть валидным HTTP/3-сайтом, поэтому
+# masquerade ниже оставлен выключенным — маскировки взаимоисключающие,
+# для РФ выбираем Salamander (основной HTTPS-образ даёт VLESS REALITY).
+obfs:
+  type: salamander
+  salamander:
+    password: REPLACE_WITH_RANDOM_OBFS_PASSWORD
+
+# masquerade:            # альтернатива Salamander (не одновременно с ним)
+#   type: proxy
+#   proxy:
+#     url: https://news.ycombinator.com/
+#     rewriteHost: true
+
+# Скорость Brutal выставляется на клиенте и не должна превышать реальную
+# скорость твоего канала: завышенные цифры = потери и ретрансмиссии.
